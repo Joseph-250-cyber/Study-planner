@@ -26,7 +26,7 @@ class StudyPlannerHome extends StatelessWidget {
       // STATIC: AppBar with the app title
       appBar: AppBar(
         title: const Text('My Study Planner'),
-        backgroundColor: Colors.blue,
+        backgroundColor: const Color.fromARGB(255, 157, 205, 245),
       ),
 
       // STATIC: Main body with heading and list of goal cards
@@ -39,7 +39,7 @@ class StudyPlannerHome extends StatelessWidget {
             const Text(
               'My Study Goals',
               style: TextStyle(
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -63,7 +63,7 @@ class StudyPlannerHome extends StatelessWidget {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.book),
-                title: const Text('Flutter UI'),
+                title: const Text('Web Technology'),
                 subtitle: const Text('2 hours'),
               ),
             ),
@@ -74,7 +74,7 @@ class StudyPlannerHome extends StatelessWidget {
       // STATIC: FloatingActionButton (does nothing yet)
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          // STATIC: No action yet - this will be added in Phase 2
+          
         },
         child: const Icon(Icons.add),
       ),
