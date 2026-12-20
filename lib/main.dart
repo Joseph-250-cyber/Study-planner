@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
-void main() {
+import 'database_helper.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await DatabaseHelper().initDatabase();
   runApp(const MyStudyPlannerApp());
 }
 
@@ -25,12 +29,27 @@ class StudyPlannerHome extends StatefulWidget {
 }
 
 class _StudyPlannerHomeState extends State<StudyPlannerHome> {
-  // LOGIC: Goals are stored in memory as a list of Maps.
-  final List<Map<String, dynamic>> goals = [
-    {'subject': 'Mathematics', 'hours': 3, 'done': false},
-    {'subject': 'Dart Programming', 'hours': 4, 'done': false},
-    {'subject': 'Web Technology', 'hours': 2, 'done': false},
-  ];
+  // LOGIC: Goals are loaded from SQLite and kept in memory for the UI.
+  final List<Map<String, dynamic>> goals = [];
+  final DatabaseHelper databaseHelper = DatabaseHelper();
+  Future<void>? initialLoad;
+
+  @override
+  void initState() {
+    super.initState();
+    initialLoad = loadGoals();
+  }
+
+  // LOGIC: Load saved goals after the state screen starts.
+  Future<void> loadGoals() async {
+    final savedGoals = await databaseHelper.getGoals();
+    if (!mounted) return;
+
+    setState(() {
+      goals.clear();
+      goals.addAll(savedGoals);
+    });
+  }
 
   // LOGIC: Total planned hours are calculated with fold().
   int get totalHours =>
@@ -53,21 +72,35 @@ class _StudyPlannerHomeState extends State<StudyPlannerHome> {
 
     // CONNECTION: The returned goal is ignored if the user presses back.
     if (result == null) return;
+    if (initialLoad != null) await initialLoad;
+
+    final id = await databaseHelper.insertGoal(result);
+    if (!mounted) return;
 
     setState(() {
+      result['id'] = id;
       goals.add(result);
     });
   }
 
   // LOGIC: Toggle the done state of a goal.
-  void toggleGoal(int index) {
+  Future<void> toggleGoal(int index) async {
+    final goal = goals[index];
+    final newDone = !(goal['done'] as bool);
+    await databaseHelper.updateGoal(goal['id'] as int, newDone);
+    if (!mounted) return;
+
     setState(() {
-      goals[index]['done'] = !(goals[index]['done'] as bool);
+      goal['done'] = newDone;
     });
   }
 
   // LOGIC: Remove a goal from the list.
-  void deleteGoal(int index) {
+  Future<void> deleteGoal(int index) async {
+    final goal = goals[index];
+    await databaseHelper.deleteGoal(goal['id'] as int);
+    if (!mounted) return;
+
     setState(() {
       goals.removeAt(index);
     });

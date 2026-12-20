@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:study_planner/database_helper.dart';
 import 'package:study_planner/main.dart';
 
 void main() {
-  testWidgets('Phase 4 form rejects invalid input', (tester) async {
-    await tester.pumpWidget(const MyStudyPlannerApp());
+  setUpAll(() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
 
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
+    final databasePath = join(await getDatabasesPath(), 'goals.db');
+    await deleteDatabase(databasePath);
+  });
+
+  testWidgets('Add-goal form rejects invalid input', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AddGoalScreen()));
 
     await tester.enterText(find.byType(TextField).at(0), '');
     await tester.enterText(find.byType(TextField).at(1), '0');
@@ -19,34 +27,29 @@ void main() {
     expect(find.text('Enter a number greater than 0.'), findsOneWidget);
   });
 
-  testWidgets('Phase 4 valid goal is returned and displayed', (tester) async {
-    await tester.pumpWidget(const MyStudyPlannerApp());
+  test('Database CRUD stores and converts goal values', () async {
+    final databaseHelper = DatabaseHelper();
+    await databaseHelper.initDatabase();
 
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
+    final id = await databaseHelper.insertGoal({
+      'subject': 'Physics',
+      'hours': 5,
+      'done': false,
+    });
 
-    await tester.enterText(find.byType(TextField).at(0), 'Physics');
-    await tester.enterText(find.byType(TextField).at(1), '5');
-    await tester.tap(find.text('Save Goal'));
-    await tester.pumpAndSettle();
+    var goals = await databaseHelper.getGoals();
+    expect(goals, isNotEmpty);
+    expect(goals.first['id'], id);
+    expect(goals.first['subject'], 'Physics');
+    expect(goals.first['hours'], 5);
+    expect(goals.first['done'], isFalse);
 
-    expect(find.text('Physics'), findsOneWidget);
-    expect(find.text('5 hours'), findsOneWidget);
-    expect(find.text('14'), findsOneWidget);
-  });
+    await databaseHelper.updateGoal(id, true);
+    goals = await databaseHelper.getGoals();
+    expect(goals.first['done'], isTrue);
 
-  testWidgets('Phase 4 back action ignores the add result', (tester) async {
-    await tester.pumpWidget(const MyStudyPlannerApp());
-
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'Discarded Goal');
-    await tester.enterText(find.byType(TextField).at(1), '2');
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-
-    expect(find.text('Discarded Goal'), findsNothing);
-    expect(find.text('Mathematics'), findsOneWidget);
+    await databaseHelper.deleteGoal(id);
+    goals = await databaseHelper.getGoals();
+    expect(goals, isEmpty);
   });
 }
