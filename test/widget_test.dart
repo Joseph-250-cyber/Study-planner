@@ -4,47 +4,49 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:study_planner/main.dart';
 
 void main() {
-  testWidgets('Phase 3 statistics update after goal actions', (tester) async {
+  testWidgets('Phase 4 form rejects invalid input', (tester) async {
     await tester.pumpWidget(const MyStudyPlannerApp());
-
-    expect(find.text('Mathematics'), findsOneWidget);
-    expect(find.text('Dart Programming'), findsOneWidget);
-    expect(find.text('9'), findsOneWidget);
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-    expect(find.text('Sample Goal 1'), findsOneWidget);
-    expect(find.text('10'), findsOneWidget);
-    expect(find.text('4'), findsOneWidget);
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.enterText(find.byType(TextField).at(0), '');
+    await tester.enterText(find.byType(TextField).at(1), '0');
+    await tester.tap(find.text('Save Goal'));
     await tester.pump();
-    expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, isTrue);
-    expect(find.text('1'), findsWidgets);
-    expect(find.text('3'), findsWidgets);
 
-    await tester.tap(find.byIcon(Icons.delete).first);
-    await tester.pump();
-    expect(find.text('Mathematics'), findsNothing);
-    expect(find.text('7'), findsOneWidget);
-    expect(find.text('0'), findsWidgets);
-    expect(find.text('3'), findsWidgets);
+    expect(find.text('Subject is required.'), findsOneWidget);
+    expect(find.text('Enter a number greater than 0.'), findsOneWidget);
   });
 
-  testWidgets('Empty state appears after deleting every goal', (tester) async {
+  testWidgets('Phase 4 valid goal is returned and displayed', (tester) async {
     await tester.pumpWidget(const MyStudyPlannerApp());
 
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.byIcon(Icons.delete).first);
-      await tester.pump();
-    }
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
 
-    expect(
-      find.text('No study goals yet. Add one to get started!'),
-      findsOneWidget,
-    );
-    expect(find.text('0'), findsNWidgets(3));
+    await tester.enterText(find.byType(TextField).at(0), 'Physics');
+    await tester.enterText(find.byType(TextField).at(1), '5');
+    await tester.tap(find.text('Save Goal'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Physics'), findsOneWidget);
+    expect(find.text('5 hours'), findsOneWidget);
+    expect(find.text('14'), findsOneWidget);
+  });
+
+  testWidgets('Phase 4 back action ignores the add result', (tester) async {
+    await tester.pumpWidget(const MyStudyPlannerApp());
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Discarded Goal');
+    await tester.enterText(find.byType(TextField).at(1), '2');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discarded Goal'), findsNothing);
+    expect(find.text('Mathematics'), findsOneWidget);
   });
 }

@@ -32,8 +32,6 @@ class _StudyPlannerHomeState extends State<StudyPlannerHome> {
     {'subject': 'Web Technology', 'hours': 2, 'done': false},
   ];
 
-  int sampleGoalNumber = 1;
-
   // LOGIC: Total planned hours are calculated with fold().
   int get totalHours =>
       goals.fold<int>(0, (sum, goal) => sum + (goal['hours'] as int));
@@ -45,15 +43,19 @@ class _StudyPlannerHomeState extends State<StudyPlannerHome> {
   int get remainingGoals =>
       goals.where((goal) => !(goal['done'] as bool)).length;
 
-  // LOGIC: Add a sample goal to the list.
-  void addSampleGoal() {
+  // LOGIC: Open the form and add the returned goal to the list.
+  Future<void> openAddGoalScreen() async {
+    // CONNECTION: Navigator.push waits for the second screen's result.
+    final result = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(builder: (context) => const AddGoalScreen()),
+    );
+
+    // CONNECTION: The returned goal is ignored if the user presses back.
+    if (result == null) return;
+
     setState(() {
-      goals.add({
-        'subject': 'Sample Goal $sampleGoalNumber',
-        'hours': 1,
-        'done': false,
-      });
-      sampleGoalNumber++;
+      goals.add(result);
     });
   }
 
@@ -163,12 +165,102 @@ class _StudyPlannerHomeState extends State<StudyPlannerHome> {
         ),
       ),
 
-      // STATIC: FloatingActionButton adds a sample goal
-      // CONNECTION: The FAB calls the addSampleGoal logic function.
+      // STATIC: FloatingActionButton opens the add-goal form.
+      // CONNECTION: The FAB calls the navigation logic function.
       floatingActionButton: FloatingActionButton(
-        onPressed: addSampleGoal,
-        tooltip: 'Add sample goal',
+        onPressed: openAddGoalScreen,
+        tooltip: 'Add goal',
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+// STATIC: Separate screen for entering and validating a new goal.
+class AddGoalScreen extends StatefulWidget {
+  const AddGoalScreen({super.key});
+
+  @override
+  State<AddGoalScreen> createState() => _AddGoalScreenState();
+}
+
+class _AddGoalScreenState extends State<AddGoalScreen> {
+  // LOGIC: TextEditingControllers hold and edit the form input.
+  final TextEditingController subjectController = TextEditingController();
+  final TextEditingController hoursController = TextEditingController();
+
+  String? subjectError;
+  String? hoursError;
+
+  // LOGIC: Validate the form and prepare a goal map to return.
+  void saveGoal() {
+    final subject = subjectController.text.trim();
+    final hoursText = hoursController.text.trim();
+    final hours = int.tryParse(hoursText);
+
+    setState(() {
+      subjectError = subject.isEmpty ? 'Subject is required.' : null;
+      hoursError = hours == null || hours <= 0
+          ? 'Enter a number greater than 0.'
+          : null;
+    });
+
+    if (subjectError != null || hoursError != null) return;
+
+    Navigator.pop<Map<String, dynamic>>(context, {
+      'subject': subject,
+      'hours': hours,
+      'done': false,
+    });
+  }
+
+  @override
+  void dispose() {
+    subjectController.dispose();
+    hoursController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Add Study Goal'),
+        backgroundColor: const Color.fromARGB(255, 157, 205, 245),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // STATIC: Subject TextField with validation feedback.
+            TextField(
+              controller: subjectController,
+              decoration: InputDecoration(
+                labelText: 'Subject',
+                errorText: subjectError,
+                border: const OutlineInputBorder(),
+              ),
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 16),
+
+            // STATIC: Hours TextField with validation feedback.
+            TextField(
+              controller: hoursController,
+              decoration: InputDecoration(
+                labelText: 'Hours',
+                errorText: hoursError,
+                border: const OutlineInputBorder(),
+              ),
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 20),
+
+            // STATIC: Save button returns a valid goal map.
+            ElevatedButton(onPressed: saveGoal, child: const Text('Save Goal')),
+          ],
+        ),
       ),
     );
   }
